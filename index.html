@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InnoLabs — Hệ thống Giữ khách & Giảm phụ thuộc OTA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#060c3a;
+    --bg-1:#0a1463;
+    --bg-2:#15269e;
+    --blue:#2f6bff;
+    --blue-bright:#4d8cff;
+    --cyan:#34d6f0;
+    --purple:#8b5cf6;
+    --pink:#f25fb0;
+    --magenta:#e23b8a;
+    --gold:#efd089;
+    --cream:#f6ecd0;
+    --ink:#eaf0ff;
+    --muted:rgba(218,228,255,.62);
+    --muted-2:rgba(218,228,255,.42);
+    --glass:rgba(255,255,255,.055);
+    --glass-brd:rgba(255,255,255,.14);
+    --radius:22px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Be Vietnam Pro',system-ui,sans-serif;
+    background:var(--bg-0);
+    color:var(--ink);
+    line-height:1.55;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ---------- atmosphere ---------- */
+  .bg{position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(900px 700px at 12% -5%, #2a3fd6 0%, transparent 55%),
+      radial-gradient(800px 600px at 95% 8%, #3a1f8a 0%, transparent 55%),
+      radial-gradient(1000px 900px at 50% 120%, #103aa8 0%, transparent 60%),
+      linear-gradient(160deg,#0a1566 0%,#070d3e 55%,#05082c 100%);
+  }
+  .bg-lines{position:fixed;inset:0;z-index:-1;opacity:.5;
+    background-image:repeating-linear-gradient(115deg,transparent 0 38px,rgba(120,160,255,.05) 38px 39px);
+    mask-image:radial-gradient(circle at 60% 30%,#000 0%,transparent 75%);}
+  .grain{position:fixed;inset:0;z-index:-1;opacity:.04;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 26px}
+
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+    background:linear-gradient(180deg,rgba(8,14,60,.72),rgba(8,14,60,.25));
+    border-bottom:1px solid rgba(255,255,255,.07);}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:16px 26px;max-width:1180px;margin:0 auto;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:13px}
+  .logo-mark{width:46px;height:46px;flex:none;border-radius:12px;object-fit:cover;filter:drop-shadow(0 4px 14px rgba(70,130,255,.55))}
+  .logo-text{font-weight:800;font-size:24px;letter-spacing:-.5px;line-height:1}
+  .logo-text b{font-weight:300}
+  .logo-sub{font-size:10.5px;letter-spacing:2.5px;color:var(--muted);font-weight:500;text-transform:uppercase;margin-top:3px}
+  .nav-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pills{display:flex;gap:7px;flex-wrap:wrap}
+  .pill{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;font-weight:600;color:var(--muted);
+    border:1px solid var(--glass-brd);border-radius:40px;padding:6px 13px;background:var(--glass)}
+  .meta-badge{display:flex;align-items:center;gap:9px;padding:7px 14px 7px 9px;border-radius:40px;
+    background:linear-gradient(135deg,#1e7bff,#26c6f0);box-shadow:0 6px 20px rgba(38,150,240,.4);}
+  .meta-badge .seal{width:26px;height:26px;flex:none}
+  .meta-badge span{font-weight:800;font-size:11px;letter-spacing:.4px;line-height:1.15;color:#fff;text-transform:uppercase}
+  .meta-badge span small{display:block;font-weight:500;font-size:8.5px;letter-spacing:1.5px;opacity:.85}
+
+  /* ---------- hero ---------- */
+  .hero{padding:74px 0 36px;position:relative}
+  .eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12px;letter-spacing:3px;text-transform:uppercase;
+    font-weight:600;color:var(--cyan);margin-bottom:22px}
+  .eyebrow::before{content:"";width:30px;height:1.5px;background:linear-gradient(90deg,var(--cyan),transparent)}
+  h1{font-size:clamp(34px,6vw,62px);font-weight:900;line-height:1.02;letter-spacing:-1.5px;max-width:16ch}
+  h1 .grad{background:linear-gradient(100deg,#5fa8ff,#34d6f0 45%,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{margin-top:24px;font-size:clamp(15px,1.7vw,19px);color:var(--muted);max-width:60ch;font-weight:400}
+  .lead b{color:var(--ink);font-weight:600}
+
+  .philo{margin-top:34px;display:flex;flex-wrap:wrap;align-items:center;gap:9px 6px;
+    padding:18px 22px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-brd)}
+  .philo .chip{font-weight:700;font-size:clamp(12px,1.5vw,15px);padding:7px 12px;border-radius:11px;white-space:nowrap;
+    background:linear-gradient(135deg,rgba(80,140,255,.18),rgba(150,100,255,.12));border:1px solid rgba(255,255,255,.1)}
+  .philo .arr{color:var(--cyan);font-weight:800;opacity:.7}
+  .philo .chip.own{background:linear-gradient(135deg,rgba(52,214,240,.28),rgba(80,140,255,.2));border-color:rgba(52,214,240,.4)}
+
+  /* ---------- section headers ---------- */
+  .sec{padding:56px 0}
+  .sec-tag{font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:600;color:var(--cyan);margin-bottom:12px}
+  .sec-h{font-size:clamp(25px,3.4vw,38px);font-weight:800;letter-spacing:-.8px;line-height:1.08}
+  .sec-sub{margin-top:13px;color:var(--muted);max-width:64ch;font-size:15.5px}
+
+  /* ---------- funnel ---------- */
+  .funnel{margin-top:42px;display:grid;grid-template-columns:repeat(8,1fr);gap:14px;position:relative}
+  .node{position:relative;border-radius:18px;padding:20px 14px 18px;background:var(--glass);border:1px solid var(--glass-brd);
+    display:flex;flex-direction:column;gap:10px;transition:.35s cubic-bezier(.2,.7,.3,1);overflow:hidden}
+  .node::before{content:"";position:absolute;inset:0;opacity:.9;z-index:0;
+    background:linear-gradient(165deg,var(--c1),transparent 70%);mix-blend-mode:screen}
+  .node>*{position:relative;z-index:1}
+  .node:hover{transform:translateY(-7px);border-color:rgba(255,255,255,.32);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+  .node .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+  .node .step{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted-2);font-weight:700}
+  .node .nm{font-weight:800;font-size:14px;line-height:1.15;letter-spacing:-.3px}
+  .node .ds{font-size:11px;color:var(--muted);line-height:1.4}
+  .node .tag{margin-top:auto;font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+    padding:4px 8px;border-radius:20px;align-self:flex-start}
+  .tag.leak{background:rgba(242,95,176,.18);color:#ffa9d6;border:1px solid rgba(242,95,176,.4)}
+  .tag.own{background:rgba(52,214,240,.18);color:#9aeeff;border:1px solid rgba(52,214,240,.4)}
+  .node .conn{position:absolute;right:-12px;top:50%;width:14px;height:2px;background:linear-gradient(90deg,var(--cyan),transparent);z-index:3}
+  .node:last-child .conn{display:none}
+  /* color cycle */
+  .node:nth-child(1){--c1:rgba(120,140,255,.45)}
+  .node:nth-child(2){--c1:rgba(140,100,255,.5)}
+  .node:nth-child(3){--c1:rgba(226,59,138,.5)}
+  .node:nth-child(4){--c1:rgba(52,140,255,.55)}
+  .node:nth-child(5){--c1:rgba(52,214,240,.5)}
+  .node:nth-child(6){--c1:rgba(139,92,246,.5)}
+  .node:nth-child(7){--c1:rgba(45,180,140,.5)}
+  .node:nth-child(8){--c1:rgba(239,208,137,.45)}
+
+  /* ---------- stage detail cards ---------- */
+  .grid{margin-top:42px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .card{position:relative;border-radius:var(--radius);padding:24px 22px 30px;overflow:hidden;
+    border:1px solid var(--glass-brd);background:var(--glass);min-height:236px;display:flex;flex-direction:column;
+    transition:.4s cubic-bezier(.2,.7,.3,1)}
+  .card::before{content:"";position:absolute;inset:0;z-index:0;opacity:.92;
+    background:var(--cardgrad);}
+  .card::after{content:"";position:absolute;inset:0;z-index:0;
+    background:radial-gradient(120% 80% at 100% 0%,rgba(255,255,255,.14),transparent 55%)}
+  .card>*{position:relative;z-index:1}
+  .card .ghost{position:absolute;right:6px;bottom:-22px;font-size:104px;font-weight:900;line-height:1;color:rgba(255,255,255,.10);z-index:0;pointer-events:none;letter-spacing:-4px}
+  .card.g8 .ghost{color:rgba(20,12,0,.13)}
+  .card:hover{transform:translateY(-8px);box-shadow:0 24px 50px rgba(0,0,0,.45);border-color:rgba(255,255,255,.35)}
+  .card .k{font-size:10.5px;font-weight:800;letter-spacing:1.6px;opacity:.85;text-transform:uppercase}
+  .card .ttl{font-size:20px;font-weight:900;letter-spacing:-.5px;margin:9px 0 3px;line-height:1.1}
+  .card .role{font-size:12.5px;font-weight:500;opacity:.85;margin-bottom:16px}
+  .card ul{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:15px}
+  .card li{font-size:12.8px;font-weight:500;display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+  .card li::before{content:"";width:15px;height:15px;flex:none;margin-top:2px;border-radius:5px;
+    background:rgba(255,255,255,.25);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center/contain no-repeat;}
+  .card.g1{--cardgrad:linear-gradient(150deg,#3450c9,#1b2a7a)}
+  .card.g2{--cardgrad:linear-gradient(150deg,#7b3df0,#c0299a)}
+  .card.g3{--cardgrad:linear-gradient(150deg,#e23b8a,#7b2fb0)}
+  .card.g4{--cardgrad:linear-gradient(150deg,#1e7bff,#2bc6e8)}
+  .card.g5{--cardgrad:linear-gradient(150deg,#0e1530,#22305e)}
+  .card.g6{--cardgrad:linear-gradient(150deg,#6d4bf0,#3a3fd0)}
+  .card.g7{--cardgrad:linear-gradient(150deg,#1f9d76,#1f7a8c)}
+  .card.g8{--cardgrad:linear-gradient(150deg,#caa75a,#8c6f33)}
+  .card.g8 .ttl,.card.g8 .k,.card.g8 .role,.card.g8 li{color:#1a1206}
+  .card.g8 li::before{background:rgba(20,12,0,.55)}
+
+  /* ---------- ROI band ---------- */
+  .roi{margin-top:14px;border-radius:26px;padding:40px 34px;
+    background:linear-gradient(135deg,rgba(52,214,240,.14),rgba(120,90,255,.12));
+    border:1px solid var(--glass-brd);position:relative;overflow:hidden}
+  .roi::after{content:"";position:absolute;right:-60px;top:-60px;width:280px;height:280px;border-radius:50%;
+    background:radial-gradient(circle,rgba(52,214,240,.35),transparent 70%)}
+  .stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+  .stat .num{font-size:clamp(30px,4vw,46px);font-weight:900;letter-spacing:-1.5px;line-height:1;
+    background:linear-gradient(100deg,#7fc4ff,#34d6f0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat .lb{margin-top:9px;font-size:12.5px;color:var(--muted);font-weight:500;line-height:1.4}
+  .roi-note{position:relative;z-index:1;margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.1);
+    display:flex;align-items:center;gap:13px;font-size:13px;color:var(--muted)}
+  .roi-note .law{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--cyan);
+    padding:7px 13px;border-radius:30px;background:rgba(52,214,240,.12);border:1px solid rgba(52,214,240,.35);white-space:nowrap}
+
+  /* ---------- deliverables ---------- */
+  .deliv{margin-top:42px;display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+  .di{display:flex;align-items:center;gap:14px;padding:17px 20px;border-radius:15px;
+    background:var(--glass);border:1px solid var(--glass-brd);transition:.3s}
+  .di:hover{transform:translateX(5px);border-color:rgba(52,214,240,.4);background:rgba(52,214,240,.06)}
+  .di .no{font-weight:900;font-size:15px;width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff}
+  .di .tx{font-weight:600;font-size:14px}
+  .di .tx small{display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:1px}
+  .di .star{margin-left:auto;font-size:13px;color:var(--gold)}
+
+  /* ---------- CTA ---------- */
+  .cta{margin:60px 0 30px;border-radius:30px;padding:54px 40px;text-align:center;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#1c46d8,#7b2fb0)}
+  .cta::before{content:"";position:absolute;inset:0;
+    background:radial-gradient(600px 300px at 50% -20%,rgba(255,255,255,.25),transparent 60%)}
+  .cta>*{position:relative;z-index:1}
+  .cta h2{font-size:clamp(26px,4vw,40px);font-weight:900;letter-spacing:-1px}
+  .cta p{margin-top:14px;color:rgba(255,255,255,.82);max-width:52ch;margin-inline:auto;font-size:15px}
+  .cta .btn{margin-top:28px;display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:15px;
+    padding:16px 34px;border-radius:50px;background:#fff;color:#1226a8;text-decoration:none;
+    box-shadow:0 14px 40px rgba(0,0,0,.35);transition:.3s}
+  .cta .btn:hover{transform:translateY(-3px);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+
+  footer{padding:34px 0 50px;text-align:center;color:var(--muted-2);font-size:12.5px}
+  footer .fbrand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px;color:var(--ink);font-weight:700}
+
+  /* ---------- reveal anim ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:.7s cubic-bezier(.2,.7,.3,1)}
+  .reveal.in{opacity:1;transform:none}
+  @keyframes pop{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:none}}
+  .node{animation:pop .6s both}
+  .node:nth-child(1){animation-delay:.05s}.node:nth-child(2){animation-delay:.12s}
+  .node:nth-child(3){animation-delay:.19s}.node:nth-child(4){animation-delay:.26s}
+  .node:nth-child(5){animation-delay:.33s}.node:nth-child(6){animation-delay:.40s}
+  .node:nth-child(7){animation-delay:.47s}.node:nth-child(8){animation-delay:.54s}
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+  .hero .eyebrow,.hero h1,.hero .lead,.hero .philo{animation:fadeDown .8s both}
+  .hero h1{animation-delay:.1s}.hero .lead{animation-delay:.22s}.hero .philo{animation-delay:.34s}
+
+  /* ---------- competitors ---------- */
+  .comp-grid{margin-top:42px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .comp{border-radius:16px;padding:20px;background:var(--glass);border:1px solid var(--glass-brd);transition:.35s cubic-bezier(.2,.7,.3,1)}
+  .comp:hover{transform:translateY(-6px);border-color:rgba(52,214,240,.4);box-shadow:0 16px 36px rgba(0,0,0,.4)}
+  .comp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .comp-nm{font-weight:800;font-size:14.5px;letter-spacing:-.3px}
+  .comp-rt{flex:none;font-weight:800;font-size:12px;padding:4px 11px;border-radius:30px;color:#0a1463;background:linear-gradient(135deg,#efd089,#f6ecd0)}
+  .comp-ds{font-size:12.3px;color:var(--muted);line-height:1.45}
+  .comp-insight{margin-top:20px;border-radius:18px;padding:24px 26px;background:linear-gradient(135deg,rgba(52,214,240,.12),rgba(120,90,255,.1));border:1px solid var(--glass-brd)}
+  .ci-tag{font-weight:800;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan);margin-bottom:10px}
+  .comp-insight p{font-size:14px;color:var(--ink);line-height:1.6;font-weight:400}
+  .comp-insight b{font-weight:700}
+  .card.wide{grid-column:span 2}
+  .card.wide ul{columns:2;column-gap:22px}
+  .card.wide li{-webkit-column-break-inside:avoid;break-inside:avoid}
+  @media(max-width:980px){.comp-grid{grid-template-columns:repeat(2,1fr)}.card.wide{grid-column:auto}.card.wide ul{columns:1}}
+  @media(max-width:620px){.comp-grid{grid-template-columns:1fr}}
+
+  /* ---------- responsive ---------- */
+  @media(max-width:980px){
+    .funnel{grid-template-columns:repeat(2,1fr)}
+    .node .conn{display:none}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .stats{grid-template-columns:repeat(2,1fr);gap:22px}
+  }
+  @media(max-width:620px){
+    .funnel{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .deliv{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr}
+    .nav{justify-content:center}
+    .roi-note{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="bg-lines"></div><div class="grain"></div>
+
+<!-- ============ HEADER ============ -->
+<header>
+  <div class="nav">
+    <div class="brand">
+      <img class="logo-mark" src="data:image/jpeg;base64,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" alt="InnoLabs">
+      <div>
+        <div class="logo-text"><b>Inno</b>Labs</div>
+        <div class="logo-sub">Marketing Solutions</div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="pills">
+        <span class="pill">For Business</span>
+        <span class="pill">Digital Marketing</span>
+        <span class="pill">Full Service</span>
+      </div>
+      <div class="meta-badge">
+        <svg class="seal" viewBox="0 0 32 32"><path fill="#fff" d="M16 2l3.1 2.3 3.8-.5 1.6 3.5 3.5 1.6-.5 3.8L32 16l-2.3 3.1.5 3.8-3.5 1.6-1.6 3.5-3.8-.5L16 30l-3.1-2.3-3.8.5-1.6-3.5L4 22.9l.5-3.8L2 16l2.3-3.1L3.8 9l3.5-1.6L8.9 3.8l3.8.5z"/><path fill="#1e7bff" d="M14.2 20.4l-3.9-3.9 1.6-1.6 2.3 2.3 5.6-5.6 1.6 1.6z"/></svg>
+        <span>Đối tác chính thức<small>META BUSINESS PARTNER</small></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero wrap">
+  <div class="eyebrow">Giải pháp cho ngành Khách sạn</div>
+  <h1>Hệ thống <span class="grad">Giữ khách & Giảm phụ thuộc OTA</span></h1>
+  <p class="lead">OTA mang về booking nhưng <b>không trả lại cho bạn dữ liệu khách hàng</b>. InnoLabs xây hệ thống biến khách OTA thành <b>tệp khách sở hữu riêng</b> — chủ động chăm sóc, kéo về đặt trực tiếp và giữ chân dài hạn.</p>
+
+  <div class="philo">
+    <span class="chip">OTA</span><span class="arr">→</span>
+    <span class="chip">Social</span><span class="arr">→</span>
+    <span class="chip own">Thu Phone</span><span class="arr">→</span>
+    <span class="chip own">Zalo OA</span><span class="arr">→</span>
+    <span class="chip own">CRM</span><span class="arr">→</span>
+    <span class="chip own">Remarketing</span><span class="arr">→</span>
+    <span class="chip own">Repeat</span><span class="arr">→</span>
+    <span class="chip own">Loyalty</span>
+  </div>
+</section>
+
+<!-- ============ FUNNEL ============ -->
+<section class="sec wrap reveal">
+  <div class="sec-tag">Toàn cảnh hệ thống</div>
+  <h2 class="sec-h">8 bước khép kín — từ khách OTA đến khách trung thành</h2>
+  <p class="sec-sub">OTA chỉ là nguồn traffic đầu vào. Mỗi bước phía sau được thiết kế để <b>thu lại quyền sở hữu khách hàng</b> và giảm dần chi phí hoa hồng.</p>
+
+  <div class="funnel">
+    <div class="node"><div class="ico">🏨</div><div class="step">01</div><div class="nm">OTA</div><div class="ds">Booking, Agoda, Traveloka, Go2Joy — nguồn khách đầu vào</div><span class="tag leak">Mất data</span><div class="conn"></div></div>
+    <div class="node"><div class="ico">📱</div><div class="step">02</div><div class="nm">Social</div><div class="ds">Fanpage, TikTok, Google Maps — tạo niềm tin</div><span class="tag leak">Hỗ trợ</span><div class="conn"></div></div>
+    <div class="node"><div class="ico">📞</div><div class="step">03</div><div class="nm">Thu Phone</div><div class="ds">Điểm chạm offline — cửa thu thập mạnh nhất</div><span class="tag own">Sở hữu</span><div class="conn"></div></div>
+    <div class="node"><div class="ico">💬</div><div class="step">04</div><div class="nm">Zalo OA</div><div class="ds">Kênh chạm lại khách trực tiếp, chi phí thấp</div><span class="tag own">Sở hữu</span><div class="conn"></div></div>
+    <div class="node"><div class="ico">📊</div><div class="step">05</div><div class="nm">CRM</div><div class="ds">Hồ sơ & hành vi khách trên Sheet + Dashboard</div><span class="tag own">Sở hữu</span><div class="conn"></div></div>
+    <div class="node"><div class="ico">🎯</div><div class="step">06</div><div class="nm">Remarketing</div><div class="ds">Broadcast chạm đúng người, đúng lúc</div><span class="tag own">Sở hữu</span><div class="conn"></div></div>
+    <div class="node"><div class="ico">🔁</div><div class="step">07</div><div class="nm">Repeat</div><div class="ds">Đặt lại trực tiếp — né hoa hồng OTA</div><span class="tag own">Lợi nhuận</span><div class="conn"></div></div>
+    <div class="node"><div class="ico">👑</div><div class="step">08</div><div class="nm">Loyalty</div><div class="ds">Khách trung thành — tài sản dài hạn</div><span class="tag own">Lợi nhuận</span><div class="conn"></div></div>
+  </div>
+</section>
+
+<!-- ============ STAGE DETAILS ============ -->
+<section class="sec wrap reveal">
+  <div class="sec-tag">Triển khai chi tiết</div>
+  <h2 class="sec-h">InnoLabs làm gì ở mỗi bước</h2>
+  <p class="sec-sub">Không dừng ở chiến lược — mỗi giai đoạn đi kèm hạng mục triển khai cụ thể, đo lường được.</p>
+
+  <div class="grid">
+    <div class="card g1 reveal"><span class="ghost">01</span><div class="k">Bước 01 · OTA</div><div class="ttl">Nguồn traffic</div><div class="role">Tận dụng, không lệ thuộc</div>
+      <ul><li>Phân tích cơ cấu nguồn khách</li><li>Đo % phụ thuộc từng OTA</li><li>Xác định nhóm cần kéo về direct</li></ul></div>
+
+    <div class="card g2 reveal"><span class="ghost">02</span><div class="k">Bước 02 · Social</div><div class="ttl">Tài sản số</div><div class="role">Tăng niềm tin & hứng khách</div>
+      <ul><li>30 bài viết (content + thiết kế)</li><li>18 short video chuyên nghiệp</li><li>Chụp ảnh bổ sung free (social, OTA, Maps)</li><li>30 đánh giá Google Maps</li><li>Frame thương hiệu + cover</li><li>Tối ưu Fanpage, Instagram, Maps</li><li>Chatbot + seeding tương tác</li></ul></div>
+
+    <div class="card g3 reveal"><span class="ghost">03</span><div class="k">Bước 03 · Thu Phone</div><div class="ttl">Thu thập</div><div class="role">Điểm chạm offline mạnh nhất</div>
+      <ul><li>SOP quy trình lễ tân</li><li>Kịch bản lời thoại xin thông tin</li></ul></div>
+
+    <div class="card g4 reveal"><span class="ghost">04</span><div class="k">Bước 04 · Zalo OA</div><div class="ttl">Kênh sở hữu</div><div class="role">Chạm lại không tốn ads</div>
+      <ul><li>Dựng & cấu hình Zalo OA</li><li>Tin chào mừng tự động</li><li>Tự động trả lời câu hỏi thường gặp</li></ul></div>
+
+    <div class="card g5 reveal"><span class="ghost">05</span><div class="k">Bước 05 · CRM</div><div class="ttl">Dữ liệu khách</div><div class="role">Sheet + Dashboard theo dõi</div>
+      <ul><li>Sheet quản lý khách hàng</li><li>Dashboard Direct vs OTA</li><li>Phân loại hành vi & giá trị</li></ul></div>
+
+    <div class="card g6 reveal"><span class="ghost">06</span><div class="k">Bước 06 · Remarketing</div><div class="ttl">Chăm sóc lại</div><div class="role">Đúng người, đúng thời điểm</div>
+      <ul><li>Kịch bản Broadcast theo nhãn</li><li>Broadcast khuyến mãi nhóm</li><li>Lịch tự động nhắc khách</li></ul></div>
+
+    <div class="card g7 reveal"><span class="ghost">07</span><div class="k">Bước 07 · Repeat</div><div class="ttl">Đặt lại</div><div class="role">Né hoa hồng OTA</div>
+      <ul><li>Giá member gửi riêng qua Zalo</li><li>Voucher quay lại có hạn dùng</li><li>Upsell & cross-sell dịch vụ</li></ul></div>
+
+    <div class="card g8 reveal"><span class="ghost">08</span><div class="k">Bước 08 · Loyalty</div><div class="ttl">Trung thành</div><div class="role">Tài sản dài hạn</div>
+      <ul><li>Chương trình tích lũy lưu trú</li><li>Ưu đãi tăng dần theo cấp</li><li>Chăm sóc khách VIP</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ ROI ============ -->
+<section class="sec wrap reveal">
+  <div class="sec-tag">Giá trị mang lại</div>
+  <h2 class="sec-h">Hệ thống tự trả tiền cho chính nó</h2>
+  <div class="roi">
+    <div class="stats">
+      <div class="stat"><div class="num">15–25%</div><div class="lb">Hoa hồng OTA né được trên mỗi booking kéo về trực tiếp</div></div>
+      <div class="stat"><div class="num">0đ</div><div class="lb">Chi phí một tin Broadcast chăm sóc khách qua Zalo</div></div>
+      <div class="stat"><div class="num">8 bước</div><div class="lb">Hệ thống khép kín, tự động hóa tối đa</div></div>
+      <div class="stat"><div class="num">100%</div><div class="lb">Dữ liệu khách thuộc sở hữu của khách sạn</div></div>
+    </div>
+    <div class="roi-note">
+      <span class="law">✓ Tuân thủ Luật Bảo vệ Dữ liệu Cá nhân (hiệu lực 01/01/2026)</span>
+      <span>Mọi điểm thu thập đều có cơ chế đồng ý &amp; quyền xóa dữ liệu — an toàn pháp lý cho khách sạn.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COMPETITORS ============ -->
+<section class="sec wrap reveal">
+  <div class="sec-tag">Nghiên cứu thị trường</div>
+  <h2 class="sec-h">Phân tích đối thủ — bán kính 5km</h2>
+  <p class="sec-sub">Khảo sát các khách sạn cạnh tranh quanh khu vực để định vị giá &amp; trải nghiệm dựa trên dữ liệu thật, không cảm tính.</p>
+
+  <div class="comp-grid">
+    <div class="comp reveal"><div class="comp-top"><span class="comp-nm">PYNT Hotel 3</span><span class="comp-rt">4.9★</span></div><div class="comp-ds">Cùng đường Vạn Kiếp · đã có website riêng → đối thủ mạnh nhất, đang chủ động giành khách đặt trực tiếp</div></div>
+    <div class="comp reveal"><div class="comp-top"><span class="comp-nm">Secret Garden Hotel</span><span class="comp-rt">4.7★</span></div><div class="comp-ds">Boutique, có website riêng · cạnh tranh bằng không gian đẹp &amp; trải nghiệm</div></div>
+    <div class="comp reveal"><div class="comp-top"><span class="comp-nm">Yenminh Resthouse</span><span class="comp-rt">4.8★</span></div><div class="comp-ds">Homestay nhỏ cùng đường · điểm đánh giá rất cao nhờ dịch vụ thân thiện</div></div>
+    <div class="comp reveal"><div class="comp-top"><span class="comp-nm">Laverne Hotel</span><span class="comp-rt">4.0★</span></div><div class="comp-ds">Lượng khách lớn (400+ đánh giá) · phân khúc giá tầm trung</div></div>
+    <div class="comp reveal"><div class="comp-top"><span class="comp-nm">Khách sạn Yến Nhi</span><span class="comp-rt">4.5★</span></div><div class="comp-ds">Phân khúc budget · phòng cũ, cạnh tranh chủ yếu bằng giá</div></div>
+    <div class="comp reveal"><div class="comp-top"><span class="comp-nm">Healing Homestay</span><span class="comp-rt">4.7★</span></div><div class="comp-ds">Homestay gia đình ấm cúng · tệp khách thích yên tĩnh, trải nghiệm bản địa</div></div>
+  </div>
+
+  <div class="comp-insight reveal">
+    <div class="ci-tag">★ Nhận định &amp; cơ hội</div>
+    <p>Khu vực dày đặc khách sạn nhỏ &amp; homestay điểm đánh giá cao (4.7–4.9★) — <b>thắng bằng trải nghiệm, review và giữ khách, không phải giá rẻ nhất</b>. Đáng chú ý: các đối thủ mạnh (PYNT, Secret Garden) đã có website riêng và đang chủ động kéo khách đặt trực tiếp. <b>Cơ hội:</b> xây hệ thống giữ khách &amp; dữ liệu sớm để không bị bỏ lại trong cuộc đua tự chủ nguồn khách.</p>
+  </div>
+</section>
+
+<!-- ============ DELIVERABLES ============ -->
+<section class="sec wrap reveal">
+  <div class="sec-tag">Trọn gói triển khai</div>
+  <h2 class="sec-h">18 hạng mục bàn giao</h2>
+  <p class="sec-sub">Toàn bộ được thiết lập, hướng dẫn vận hành và bàn giao để khách sạn tự chủ động.</p>
+
+  <div class="deliv">
+    <div class="di reveal"><div class="no">1</div><div class="tx">CRM Sheet quản lý khách<small>Hồ sơ, lịch sử lưu trú, phân loại</small></div><span class="star">★</span></div>
+    <div class="di reveal"><div class="no">2</div><div class="tx">Dashboard theo dõi<small>Direct vs OTA, doanh thu, khách quay lại</small></div><span class="star">★</span></div>
+    <div class="di reveal"><div class="no">3</div><div class="tx">Quy trình thu thông tin khách<small>SOP lễ tân, kịch bản lời thoại</small></div><span class="star">★</span></div>
+    <div class="di reveal"><div class="no">4</div><div class="tx">Hệ thống nhãn phân loại<small>Theo nguồn, mục đích, giá trị</small></div></div>
+    <div class="di reveal"><div class="no">5</div><div class="tx">Kịch bản chăm sóc Zalo OA<small>Broadcast theo nhãn</small></div></div>
+    <div class="di reveal"><div class="no">6</div><div class="tx">Chương trình voucher quay lại<small>Giá member, ưu đãi đóng kín</small></div><span class="star">★</span></div>
+    <div class="di reveal"><div class="no">7</div><div class="tx">Bộ frame thương hiệu + cover<small>Nhận diện chiến dịch/thương hiệu</small></div></div>
+    <div class="di reveal"><div class="no">8</div><div class="tx">30 bài viết<small>Viết content + thiết kế</small></div><span class="star">★</span></div>
+    <div class="di reveal"><div class="no">9</div><div class="tx">18 short video<small>Chiến lược, kịch bản, quay dựng chuyên nghiệp</small></div><span class="star">★</span></div>
+    <div class="di reveal"><div class="no">10</div><div class="tx">Chụp ảnh bổ sung<small>Phục vụ social, OTA, Google Maps</small></div></div>
+    <div class="di reveal"><div class="no">11</div><div class="tx">Setup chatbot Fanpage<small>Trả lời tin nhắn tự động</small></div></div>
+    <div class="di reveal"><div class="no">12</div><div class="tx">Setup & tối ưu Fanpage<small>Avatar, cover, bio, CTA, link đặt phòng</small></div></div>
+    <div class="di reveal"><div class="no">13</div><div class="tx">Setup & tối ưu Instagram<small>Bio, avatar, highlight, link đặt phòng</small></div></div>
+    <div class="di reveal"><div class="no">14</div><div class="tx">Setup & tối ưu Google Maps<small>Hình ảnh, mô tả + seeding 30 đánh giá</small></div><span class="star">★</span></div>
+    <div class="di reveal"><div class="no">15</div><div class="tx">Tối ưu OTA cơ bản<small>Hình ảnh, mô tả phòng, tiện ích, vị trí</small></div></div>
+    <div class="di reveal"><div class="no">16</div><div class="tx">Seeding 3.000 likes + comment<small>Tăng tương tác Fanpage</small></div></div>
+    <div class="di reveal"><div class="no">17</div><div class="tx">Setup & tối ưu Ads<small>Facebook / Instagram / TikTok</small></div></div>
+    <div class="di reveal"><div class="no">18</div><div class="tx">Báo cáo hiệu quả ads<small>Đề xuất tối ưu hằng tuần/tháng</small></div></div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="wrap">
+  <div class="cta reveal">
+    <h2>Sẵn sàng giảm phụ thuộc OTA?</h2>
+    <p>InnoLabs đồng hành cùng khách sạn của bạn xây dựng hệ thống giữ khách bền vững — triển khai ngay, đo lường rõ ràng.</p>
+    <a href="#" class="btn">Tư vấn ngay →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="fbrand">
+    <img src="data:image/jpeg;base64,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" width="24" height="24" style="border-radius:6px;object-fit:cover" alt="InnoLabs">
+    <span><b>Inno</b>Labs — Marketing solutions for businesses</span>
+  </div>
+  Đề xuất hệ thống Marketing &amp; CRM cho ngành khách sạn · Facebook — Google — TikTok
+</footer>
+
+<script>
+  const io = new IntersectionObserver((es)=>{
+    es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach((el,i)=>{
+    if(el.classList.contains('card')||el.classList.contains('di')){ el.style.transitionDelay=(i%4)*0.07+'s'; }
+    io.observe(el);
+  });
+</script>
+</body>
+</html>
